@@ -1,0 +1,119 @@
+version: "3"
+
+# Roughcast is CGO-free: SQLite is modernc, the PWA is embedded into the same binary.
+env:
+  CGO_ENABLED: "0"
+
+tasks:
+  build:
+    desc: Build the static binary with the PWA embedded
+    deps: [web:build]
+    cmd: go build -o dist/roughcast ./cmd/roughcast
+
+  run:
+    desc: Build and run with the tray, opening the local UI
+    deps: [web:build]
+    cmd: go run ./cmd/roughcast
+
+  run:headless:
+    desc: Build and run without the tray or a browser
+    deps: [web:build]
+    # ASSEMBLYAI_API_KEY and ROUGHCAST_TTS_VOICE come from the caller's environment.
+    cmd: go run ./cmd/roughcast --headless --tts-provider assemblyai --tts-language english --assemblyai-region us
+
+  web:install:
+    desc: Install the web toolchain
+    dir: web
+    cmd: pnpm install --frozen-lockfile
+
+  icons:
+    desc: Render the app icons (squircle) from web/icons/pictogram.svg
+    dir: web
+    cmd: node scripts/render-icons.mjs
+    sources:
+      - web/icons/pictogram.svg
+      - web/scripts/render-icons.mjs
+    generates:
+      - web/public/icon.svg
+      - web/public/icons/icon-192.png
+      - web/public/icons/icon-512.png
+      - web/public/icons/maskable-192.png
+      - web/public/icons/maskable-512.png
+      - web/public/icons/apple-touch-icon.png
+      - internal/app/icon.png
+
+  web:build:
+    desc: Build the PWA into internal/web/dist for go:embed
+    dir: web
+    cmds:
+      - pnpm install --frozen-lockfile
+      - rm -rf ../internal/web/dist/assets ../internal/web/dist/index.html
+      - pnpm run build
+      - touch ../internal/web/dist/.gitkeep
+
+  web:dev:
+    desc: Run the Vite dev server (API proxy to :47801)
+    dir: web
+    cmd: pnpm run dev
+
+  web:check:
+    desc: Type-check the Svelte app
+    dir: web
+    cmd: pnpm run check
+
+  web:test:
+    desc: Run the editor unit tests
+    dir: web
+    cmd: pnpm run test
+
+  test:
+    desc: Run Go and web tests
+    cmds:
+      - go test ./...
+      - task: web:test
+
+  check:
+    desc: Run the full quality gate (format, vet, tests, lint, web check)
+    cmds:
+      - task: format:check
+      - go vet ./...
+      - task: test
+      - task: lint
+      - task: web:check
+
+  lint:
+    desc: Run golangci-lint
+    cmd: golangci-lint run
+
+  format:
+    desc: Format Go code
+    cmd: gofmt -w .
+
+  format:check:
+    desc: Fail when a Go file is not gofmt-clean
+    cmds:
+      - test -z "$(gofmt -l .)" || { gofmt -l .; echo "run task format"; exit 1; }
+
+  audit:
+    desc: Supply-chain scan (SBOM + vulnerabilities + licenses)
+    cmds:
+      - syft dir:. --exclude './.git/**' --exclude './dist/**' -o cyclonedx-json=sbom.json
+      - defer: rm -f sbom.json
+      - grype sbom.json
+      - grant check sbom.json
+
+  hooks:
+    desc: Install Git hooks via lefthook
+    cmd: lefthook install
+
+  ctl:stop:
+    desc: Stop a running recording (bind this to a desktop shortcut)
+    cmd: go run ./cmd/roughcast ctl stop
+
+  ctl:pause:
+    desc: Pause a running recording
+    cmd: go run ./cmd/roughcast ctl pause
+
+  ctl:resume:
+    desc: Resume a paused recording
+    cmd: go run ./cmd/roughcast ctl resume

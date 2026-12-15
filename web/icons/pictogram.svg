@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Roughcast pictogram">
+  <title>Roughcast</title>
+  <rect width="512" height="512" fill="#0b0f14" />
+  <g fill="none" stroke="#d1d5db" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M124 204V124H204" />
+    <path d="M308 124H388V204" />
+    <path d="M388 308V388H308" />
+    <path d="M204 388H124V308" />
+  </g>
+  <circle cx="256" cy="256" r="38" fill="#f97316" />
+</svg>

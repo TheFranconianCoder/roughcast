@@ -1,0 +1,23 @@
+# https://github.com/evilmartians/lefthook
+
+pre-commit:
+  parallel: true
+  commands:
+    audit:
+      glob: "go.{mod,sum}"
+      run: task audit
+    format:go:
+      glob: "*.go"
+      run: task format
+      stage_fixed: true
+    check:web:
+      glob: "web/**/*.{ts,svelte,js,json}"
+      run: task web:check
+    lint:go:
+      glob: "*.go"
+      run: task lint
+
+pre-push:
+  commands:
+    check:
+      run: task check

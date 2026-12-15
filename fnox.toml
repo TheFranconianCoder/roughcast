@@ -1,0 +1,3 @@
+[secrets]
+ASSEMBLYAI_API_KEY = { description = "AssemblyAI API Key" }
+ROUGHCAST_TTS_VOICE = { description = "AssemblyAI TTS Voice" }
