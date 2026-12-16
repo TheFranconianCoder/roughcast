@@ -1,6 +1,14 @@
-# Roughcast
+<h1 align="center">Roughcast</h1>
 
 <p align="center"><em>A local screencast recorder with a hand-drawn annotation editor.</em></p>
+
+<p align="center">
+  <a href="https://go.dev"><img src="https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white" alt="Go 1.27"></a>
+  <a href="https://svelte.dev"><img src="https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white" alt="Svelte 5"></a>
+  <a href="https://www.sqlite.org/"><img src="https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white" alt="SQLite"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MPL--2.0-blue" alt="MPL-2.0"></a>
+  <img src="https://img.shields.io/badge/local--first-loopback%20only-2ea44f" alt="Local-first, loopback only">
+</p>
 
 Roughcast records a browser window or a monitor with `getDisplayMedia`, writes the video in small
 chunks to a local Go server, and opens a canvas-based editor for the cut, zooms, text, scribbles,
