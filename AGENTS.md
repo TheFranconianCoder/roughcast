@@ -126,6 +126,7 @@ detection, multi-track editing, cloud rendering, live streaming.
 | Module | `github.com/TheFranconianCoder/roughcast` | Repo remote name |
 | License | MPL-2.0 | see `LICENSE` |
 | HTTP | `github.com/go-chi/chi/v5` (loopback, embedded) | PWA + JSON API, same origin |
+| CLI | `github.com/spf13/cobra` | commands, flags and help; keep the Cobra tree |
 | UI | Svelte 5 + Vite + TypeScript → `internal/web/dist` → `go:embed` | one binary, no CORS |
 | Desktop shell | `github.com/gogpu/systray` (pure Go, zero CGO) | tray on Win/macOS/Linux |
 | DB | SQLite via `modernc.org/sqlite` | pure Go, no CGO |

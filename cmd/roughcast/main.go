@@ -4,7 +4,6 @@ package main
 import (
 	"context"
 	"errors"
-	"flag"
 	"fmt"
 	"log"
 	"net"
@@ -17,6 +16,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/spf13/cobra"
+
 	"github.com/TheFranconianCoder/roughcast/internal/api"
 	"github.com/TheFranconianCoder/roughcast/internal/app"
 	"github.com/TheFranconianCoder/roughcast/internal/control"
@@ -27,102 +28,176 @@ import (
 )
 
 func main() {
-	if err := run(os.Args[1:]); err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			os.Exit(0)
-		}
+	root := newRootCmd()
+	root.SetArgs(normalizeFlags(os.Args[1:]))
+	if err := root.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
 }
 
-func run(args []string) error {
-	if len(args) == 0 {
-		return runServe(nil)
+func newRootCmd() *cobra.Command {
+	root := &cobra.Command{
+		Use:           "roughcast",
+		Short:         "Local screencast recorder with an annotation editor",
+		Long:          "Roughcast records a browser window or monitor locally and opens a canvas-based editor for cuts, zooms, annotations and click rings.",
+		Args:          cobra.NoArgs,
+		SilenceUsage:  true,
+		SilenceErrors: true,
+		CompletionOptions: cobra.CompletionOptions{
+			DisableDefaultCmd: true,
+		},
 	}
-	switch args[0] {
-	case "app", "serve":
-		return runServe(args[1:])
-	case "ctl":
-		cfg, err := app.ParseControlConfig(args[1:])
-		if err != nil {
+	flags := addServeFlags(root)
+	root.RunE = func(cmd *cobra.Command, args []string) error {
+		return flags.run(cmd)
+	}
+	root.AddCommand(
+		serveCmd(),
+		ctlCmd(),
+		installCmd(),
+		uninstallCmd(),
+		statusCmd(),
+		restartCmd(),
+		versionCmd(),
+	)
+	return root
+}
+
+func versionCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "version",
+		Short: "Print the version",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			_, err := fmt.Fprintln(cmd.OutOrStdout(), version.Full())
 			return err
-		}
-		return app.RunControl(cfg)
-	case "install":
-		return runInstall(args[1:])
-	case "uninstall":
-		return runUninstall(args[1:])
-	case "status":
-		return runStatus(args[1:])
-	case "restart":
-		return runRestart(args[1:])
-	case "version", "-version", "--version":
-		fmt.Println(version.Full())
-		return nil
-	case "help", "-h", "--help":
-		usage()
-		return nil
-	default:
-		if strings.HasPrefix(args[0], "-") {
-			return runServe(args)
-		}
-		usage()
-		return fmt.Errorf("unknown command %q", args[0])
+		},
 	}
 }
 
-func usage() {
-	fmt.Fprint(os.Stderr, `roughcast — a local-first screencast recorder with an annotation editor
-
-Usage:
-  roughcast [flags]                  start the server and the tray
-  roughcast app [flags]              same as serve
-  roughcast serve [flags]            explicit server form
-  roughcast ctl stop|pause|resume [--data-dir DIR]
-                                     control an already running server
-  roughcast install [flags]          register with Portier (requires portier)
-  roughcast uninstall [flags]        remove the Portier registration
-  roughcast status [flags]           show the Portier registration
-  roughcast restart [flags]          restart the Portier-managed instance
-  roughcast version                  print the version
-  roughcast help                     print this help
-
-Server flags:
-  --addr HOST:PORT                   listen address (default 127.0.0.1:47801)
-  --socket PATH                      listen on a Unix socket (Portier mode; headless)
-  --data-dir DIR                     data directory
-  --ffmpeg PATH                      ffmpeg binary for MP4 export and voiceover
-  --headless                         no tray, no browser
-  --no-open                          keep the tray, do not open a browser
-  --version                          print the version
-  --tts PATH, --tts-model PATH, --tts-voice NAME, --tts-data DIR
-  --tts-provider local|assemblyai, --tts-language LANG
-  --assemblyai-api-key KEY, --assemblyai-region us|eu
-
-Portier commands are optional and require the portier CLI on PATH.
-Run 'roughcast install --help' for their flags.
-`)
+type serveFlags struct {
+	cfg         app.ServeConfig
+	noOpen      bool
+	headless    bool
+	showVersion bool
 }
 
-func runInstall(args []string) error {
-	fs := flag.NewFlagSet("install", flag.ContinueOnError)
-	fs.SetOutput(os.Stderr)
-	name := fs.String("name", "roughcast", "portier registration name")
-	dataDir := fs.String("data-dir", app.DefaultDataDir(), "data directory")
-	mode := fs.String("mode", "lazy", "lazy or eager")
-	mise := fs.Bool("mise", false, "run through mise exec")
-	miseTool := fs.String("mise-tool", "", "mise tool/executable name")
-	miseDir := fs.String("mise-dir", "", "mise config directory")
-	miseBin := fs.String("mise-bin", "", "mise binary")
-	noOpen := fs.Bool("no-open", false, "do not open the URL after registration")
-	if err := fs.Parse(args); err != nil {
+func addServeFlags(cmd *cobra.Command) *serveFlags {
+	v := &serveFlags{cfg: app.DefaultServeConfig()}
+	f := cmd.Flags()
+	f.StringVar(&v.cfg.Addr, "addr", v.cfg.Addr, "listen address (loopback by default)")
+	f.StringVar(&v.cfg.Socket, "socket", "", "listen on a Unix domain socket (Portier mode)")
+	f.StringVar(&v.cfg.DataDir, "data-dir", v.cfg.DataDir, "data directory")
+	f.StringVar(&v.cfg.FFmpeg, "ffmpeg", envOr("ROUGHCAST_FFMPEG", ""), "ffmpeg binary for MP4 export and voiceover (optional)")
+	f.StringVar(&v.cfg.TTS, "tts", envOr("ROUGHCAST_TTS", ""), "local text-to-speech binary (espeak-ng, espeak, piper or say)")
+	f.StringVar(&v.cfg.TTSModel, "tts-model", envOr("ROUGHCAST_TTS_MODEL", ""), "Piper voice model (.onnx)")
+	f.StringVar(&v.cfg.TTSVoice, "tts-voice", envOr("ROUGHCAST_TTS_VOICE", ""), "default text-to-speech voice")
+	f.StringVar(&v.cfg.TTSData, "tts-data", envOr("ROUGHCAST_TTS_DATA", ""), "eSpeak data directory for a bundled engine")
+	f.StringVar(&v.cfg.TTSProvider, "tts-provider", envOr("ROUGHCAST_TTS_PROVIDER", "local"), "text-to-speech provider: local or assemblyai")
+	f.StringVar(&v.cfg.TTSLanguage, "tts-language", envOr("ROUGHCAST_TTS_LANGUAGE", "english"), "AssemblyAI language (english, german, spanish, french, portuguese, italian)")
+	f.StringVar(&v.cfg.AssemblyAIKey, "assemblyai-api-key", envOr("ASSEMBLYAI_API_KEY", ""), "AssemblyAI API key (optional; the key stays on the server)")
+	f.StringVar(&v.cfg.AssemblyAIRegion, "assemblyai-region", envOr("ROUGHCAST_ASSEMBLYAI_REGION", "eu"), "AssemblyAI region: us or eu")
+	f.BoolVar(&v.noOpen, "no-open", false, "do not open a browser")
+	f.BoolVar(&v.headless, "headless", false, "run without the tray and without opening a browser")
+	f.BoolVar(&v.showVersion, "version", false, "print the version and exit")
+	return v
+}
+
+func (v *serveFlags) run(cmd *cobra.Command) error {
+	if v.showVersion {
+		_, err := fmt.Fprintln(cmd.OutOrStdout(), version.Full())
 		return err
 	}
-	if *mode != "lazy" && *mode != "eager" {
+	cfg, err := app.FinalizeServeConfig(v.cfg, cmd.Flags().Changed("addr"), v.noOpen, v.headless)
+	if err != nil {
+		return err
+	}
+	return runServe(cfg)
+}
+
+func serveCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:     "serve",
+		Aliases: []string{"app"},
+		Short:   "Start the server and the tray",
+		Args:    cobra.NoArgs,
+	}
+	flags := addServeFlags(cmd)
+	cmd.RunE = func(cmd *cobra.Command, args []string) error {
+		return flags.run(cmd)
+	}
+	return cmd
+}
+
+func ctlCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "ctl",
+		Short: "Control an already running server",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return errors.New("usage: roughcast ctl stop|pause|resume")
+		},
+	}
+	for _, name := range []string{"stop", "pause", "resume"} {
+		name := name
+		dataDir := app.DefaultControlDataDir()
+		sub := &cobra.Command{
+			Use:   name,
+			Short: "Send " + name + " to the running server",
+			Args:  cobra.NoArgs,
+			RunE: func(cmd *cobra.Command, args []string) error {
+				cfg, err := app.NewControlConfig(name, dataDir)
+				if err != nil {
+					return err
+				}
+				return app.RunControl(cfg)
+			},
+		}
+		sub.Flags().StringVar(&dataDir, "data-dir", dataDir, "data directory")
+		cmd.AddCommand(sub)
+	}
+	return cmd
+}
+
+type installOptions struct {
+	name     string
+	dataDir  string
+	mode     string
+	mise     bool
+	miseTool string
+	miseDir  string
+	miseBin  string
+	noOpen   bool
+}
+
+func installCmd() *cobra.Command {
+	opts := installOptions{}
+	cmd := &cobra.Command{
+		Use:   "install",
+		Short: "Register with Portier (requires portier)",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runInstall(opts)
+		},
+	}
+	f := cmd.Flags()
+	f.StringVar(&opts.name, "name", "roughcast", "portier registration name")
+	f.StringVar(&opts.dataDir, "data-dir", app.DefaultDataDir(), "data directory")
+	f.StringVar(&opts.mode, "mode", "lazy", "lazy or eager")
+	f.BoolVar(&opts.mise, "mise", false, "run through mise exec")
+	f.StringVar(&opts.miseTool, "mise-tool", "", "mise tool/executable name")
+	f.StringVar(&opts.miseDir, "mise-dir", "", "mise config directory")
+	f.StringVar(&opts.miseBin, "mise-bin", "", "mise binary")
+	f.BoolVar(&opts.noOpen, "no-open", false, "do not open the URL after registration")
+	return cmd
+}
+
+func runInstall(opts installOptions) error {
+	if opts.mode != "lazy" && opts.mode != "eager" {
 		return fmt.Errorf("mode must be lazy or eager")
 	}
-	data, err := filepath.Abs(*dataDir)
+	data, err := filepath.Abs(opts.dataDir)
 	if err != nil {
 		return err
 	}
@@ -133,21 +208,21 @@ func runInstall(args []string) error {
 	if err != nil {
 		return err
 	}
-	if !*mise && portier.IsVersionedPath(exe) {
+	if !opts.mise && portier.IsVersionedPath(exe) {
 		fmt.Fprintln(os.Stderr, "warning: this binary lives in a versioned mise path; use --mise so updates follow")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	status, state, err := portier.Register(ctx, portier.RegisterConfig{
 		DataDir:  data,
-		Name:     *name,
-		Mode:     *mode,
+		Name:     opts.name,
+		Mode:     opts.mode,
 		Exe:      exe,
-		Mise:     *mise,
-		MiseTool: *miseTool,
-		MiseDir:  *miseDir,
-		MiseBin:  *miseBin,
-		Open:     !*noOpen,
+		Mise:     opts.mise,
+		MiseTool: opts.miseTool,
+		MiseDir:  opts.miseDir,
+		MiseBin:  opts.miseBin,
+		Open:     !opts.noOpen,
 	})
 	if err != nil {
 		return err
@@ -159,19 +234,32 @@ func runInstall(args []string) error {
 	return nil
 }
 
-func runUninstall(args []string) error {
-	fs := flag.NewFlagSet("uninstall", flag.ContinueOnError)
-	fs.SetOutput(os.Stderr)
-	name := fs.String("name", "", "portier registration name (default: stored or roughcast)")
-	dataDir := fs.String("data-dir", app.DefaultDataDir(), "data directory")
-	if err := fs.Parse(args); err != nil {
-		return err
+type uninstallOptions struct {
+	name    string
+	dataDir string
+}
+
+func uninstallCmd() *cobra.Command {
+	opts := uninstallOptions{}
+	cmd := &cobra.Command{
+		Use:   "uninstall",
+		Short: "Remove the Portier registration",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runUninstall(opts)
+		},
 	}
-	data, err := filepath.Abs(*dataDir)
+	cmd.Flags().StringVar(&opts.name, "name", "", "portier registration name (default: stored or roughcast)")
+	cmd.Flags().StringVar(&opts.dataDir, "data-dir", app.DefaultDataDir(), "data directory")
+	return cmd
+}
+
+func runUninstall(opts uninstallOptions) error {
+	data, err := filepath.Abs(opts.dataDir)
 	if err != nil {
 		return err
 	}
-	registered := *name
+	registered := opts.name
 	if state, readErr := portier.ReadState(data); readErr == nil {
 		if registered == "" {
 			registered = state.Name
@@ -192,19 +280,32 @@ func runUninstall(args []string) error {
 	return nil
 }
 
-func runStatus(args []string) error {
-	fs := flag.NewFlagSet("status", flag.ContinueOnError)
-	fs.SetOutput(os.Stderr)
-	name := fs.String("name", "", "portier registration name (default: stored or roughcast)")
-	dataDir := fs.String("data-dir", app.DefaultDataDir(), "data directory")
-	if err := fs.Parse(args); err != nil {
-		return err
+type statusOptions struct {
+	name    string
+	dataDir string
+}
+
+func statusCmd() *cobra.Command {
+	opts := statusOptions{}
+	cmd := &cobra.Command{
+		Use:   "status",
+		Short: "Show the Portier registration",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runStatus(opts)
+		},
 	}
-	data, err := filepath.Abs(*dataDir)
+	cmd.Flags().StringVar(&opts.name, "name", "", "portier registration name (default: stored or roughcast)")
+	cmd.Flags().StringVar(&opts.dataDir, "data-dir", app.DefaultDataDir(), "data directory")
+	return cmd
+}
+
+func runStatus(opts statusOptions) error {
+	data, err := filepath.Abs(opts.dataDir)
 	if err != nil {
 		return err
 	}
-	registered := *name
+	registered := opts.name
 	if state, readErr := portier.ReadState(data); readErr == nil {
 		if registered == "" {
 			registered = state.Name
@@ -246,20 +347,34 @@ func runStatus(args []string) error {
 	return nil
 }
 
-func runRestart(args []string) error {
-	fs := flag.NewFlagSet("restart", flag.ContinueOnError)
-	fs.SetOutput(os.Stderr)
-	name := fs.String("name", "", "portier registration name (default: stored or roughcast)")
-	dataDir := fs.String("data-dir", app.DefaultDataDir(), "data directory")
-	force := fs.Bool("force", false, "restart even while a recording is in progress")
-	if err := fs.Parse(args); err != nil {
-		return err
+type restartOptions struct {
+	name    string
+	dataDir string
+	force   bool
+}
+
+func restartCmd() *cobra.Command {
+	opts := restartOptions{}
+	cmd := &cobra.Command{
+		Use:   "restart",
+		Short: "Restart the Portier-managed instance",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runRestart(opts)
+		},
 	}
-	data, err := filepath.Abs(*dataDir)
+	cmd.Flags().StringVar(&opts.name, "name", "", "portier registration name (default: stored or roughcast)")
+	cmd.Flags().StringVar(&opts.dataDir, "data-dir", app.DefaultDataDir(), "data directory")
+	cmd.Flags().BoolVar(&opts.force, "force", false, "restart even while a recording is in progress")
+	return cmd
+}
+
+func runRestart(opts restartOptions) error {
+	data, err := filepath.Abs(opts.dataDir)
 	if err != nil {
 		return err
 	}
-	registered := *name
+	registered := opts.name
 	if state, readErr := portier.ReadState(data); readErr == nil {
 		if registered == "" {
 			registered = state.Name
@@ -268,7 +383,7 @@ func runRestart(args []string) error {
 	if registered == "" {
 		registered = "roughcast"
 	}
-	if !*force {
+	if !opts.force {
 		if local, localErr := app.Status(data); localErr == nil && local.Busy {
 			return errors.New("a recording is in progress; stop it first or use --force")
 		}
@@ -282,16 +397,35 @@ func runRestart(args []string) error {
 	return nil
 }
 
-func runServe(args []string) error {
-	cfg, err := app.ParseServeConfig(args)
-	if err != nil {
-		return err
+// normalizeFlags accepts the single-dash long flags used before the Cobra
+// migration. Standard flag treated -config and --config alike; pflag does not.
+func normalizeFlags(args []string) []string {
+	out := make([]string, len(args))
+	copy(out, args)
+	for i := range out {
+		arg := out[i]
+		if arg == "--" {
+			break
+		}
+		if len(arg) > 2 && arg[0] == '-' && arg[1] != '-' && isASCIILetter(arg[1]) {
+			out[i] = "-" + arg
+		}
 	}
-	if cfg.ShowVersion {
-		fmt.Println(version.Full())
-		return nil
-	}
+	return out
+}
 
+func isASCIILetter(b byte) bool {
+	return b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z'
+}
+
+func envOr(key, fallback string) string {
+	if value := strings.TrimSpace(os.Getenv(key)); value != "" {
+		return value
+	}
+	return fallback
+}
+
+func runServe(cfg app.ServeConfig) error {
 	if err := os.MkdirAll(cfg.DataDir, 0o755); err != nil {
 		return fmt.Errorf("create data directory: %w", err)
 	}

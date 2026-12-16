@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"os"
 	"os/exec"
@@ -31,7 +30,6 @@ type ServeConfig struct {
 	AssemblyAIRegion string
 	OpenBrowser      bool
 	Tray             bool
-	ShowVersion      bool
 }
 
 // ControlConfig is the CLI configuration for `roughcast ctl`.
@@ -62,52 +60,27 @@ func DefaultDataDir() string {
 	return filepath.Join(".", "roughcast-data")
 }
 
-// ParseServeConfig parses the default serve command.
-func ParseServeConfig(args []string) (ServeConfig, error) {
-	cfg := ServeConfig{
+// DefaultServeConfig returns the serve defaults before flags are applied.
+func DefaultServeConfig() ServeConfig {
+	return ServeConfig{
 		Addr:        envOr("ROUGHCAST_ADDR", "127.0.0.1:47801"),
 		DataDir:     envOr("ROUGHCAST_DATA_DIR", DefaultDataDir()),
 		OpenBrowser: true,
 		Tray:        true,
 	}
-	fs := flag.NewFlagSet("roughcast", flag.ContinueOnError)
-	fs.SetOutput(os.Stderr)
-	fs.StringVar(&cfg.Addr, "addr", cfg.Addr, "listen address (loopback by default)")
-	fs.StringVar(&cfg.Socket, "socket", "", "listen on a Unix domain socket (Portier mode)")
-	fs.StringVar(&cfg.DataDir, "data-dir", cfg.DataDir, "data directory")
-	fs.StringVar(&cfg.FFmpeg, "ffmpeg", envOr("ROUGHCAST_FFMPEG", ""), "ffmpeg binary for MP4 export and voiceover (optional)")
-	fs.StringVar(&cfg.TTS, "tts", envOr("ROUGHCAST_TTS", ""), "local text-to-speech binary (espeak-ng, espeak, piper or say)")
-	fs.StringVar(&cfg.TTSModel, "tts-model", envOr("ROUGHCAST_TTS_MODEL", ""), "Piper voice model (.onnx)")
-	fs.StringVar(&cfg.TTSVoice, "tts-voice", envOr("ROUGHCAST_TTS_VOICE", ""), "default text-to-speech voice")
-	fs.StringVar(&cfg.TTSData, "tts-data", envOr("ROUGHCAST_TTS_DATA", ""), "eSpeak data directory for a bundled engine")
-	fs.StringVar(&cfg.TTSProvider, "tts-provider", envOr("ROUGHCAST_TTS_PROVIDER", "local"), "text-to-speech provider: local or assemblyai")
-	fs.StringVar(&cfg.TTSLanguage, "tts-language", envOr("ROUGHCAST_TTS_LANGUAGE", "english"), "AssemblyAI language (english, german, spanish, french, portuguese, italian)")
-	fs.StringVar(&cfg.AssemblyAIKey, "assemblyai-api-key", envOr("ASSEMBLYAI_API_KEY", ""), "AssemblyAI API key (optional; the key stays on the server)")
-	fs.StringVar(&cfg.AssemblyAIRegion, "assemblyai-region", envOr("ROUGHCAST_ASSEMBLYAI_REGION", "eu"), "AssemblyAI region: us or eu")
-	noOpen := fs.Bool("no-open", false, "do not open a browser")
-	headless := fs.Bool("headless", false, "run without the tray and without opening a browser")
-	fs.BoolVar(&cfg.ShowVersion, "version", false, "print the version and exit")
-	if err := fs.Parse(args); err != nil {
-		return ServeConfig{}, err
-	}
-	if fs.NArg() != 0 {
-		return ServeConfig{}, fmt.Errorf("unexpected arguments: %s", strings.Join(fs.Args(), " "))
-	}
-	addrSet := false
-	fs.Visit(func(f *flag.Flag) {
-		if f.Name == "addr" {
-			addrSet = true
-		}
-	})
+}
+
+// FinalizeServeConfig validates the parsed serve flags and resolves derived values.
+func FinalizeServeConfig(cfg ServeConfig, addrSet, noOpen, headless bool) (ServeConfig, error) {
 	cfg.Socket = strings.TrimSpace(cfg.Socket)
 	if cfg.Socket != "" && addrSet {
 		return ServeConfig{}, errors.New("--socket and --addr are mutually exclusive")
 	}
 	if cfg.Socket != "" {
-		*headless = true
+		headless = true
 	}
-	cfg.Tray = !*headless
-	cfg.OpenBrowser = cfg.OpenBrowser && !*headless && !*noOpen
+	cfg.Tray = !headless
+	cfg.OpenBrowser = cfg.OpenBrowser && !headless && !noOpen
 	cfg.DataDir = strings.TrimSpace(cfg.DataDir)
 	if cfg.DataDir == "" {
 		return ServeConfig{}, errors.New("data directory must not be empty")
@@ -142,39 +115,23 @@ func ParseServeConfig(args []string) (ServeConfig, error) {
 	return cfg, nil
 }
 
-// ParseControlConfig parses `roughcast ctl <command>`.
-func ParseControlConfig(args []string) (ControlConfig, error) {
-	if len(args) == 0 {
-		return ControlConfig{}, errors.New("usage: roughcast ctl stop|pause|resume")
-	}
-	if args[0] == "-h" || args[0] == "--help" {
-		fmt.Fprint(os.Stderr, "usage: roughcast ctl stop|pause|resume [--data-dir DIR]\n")
-		return ControlConfig{}, flag.ErrHelp
-	}
-	command := args[0]
+// DefaultControlDataDir resolves the data directory used by control commands.
+func DefaultControlDataDir() string {
+	return envOr("ROUGHCAST_DATA_DIR", DefaultDataDir())
+}
+
+// NewControlConfig validates a ctl command and its data directory.
+func NewControlConfig(command, dataDir string) (ControlConfig, error) {
 	switch command {
 	case "stop", "pause", "resume":
 	default:
 		return ControlConfig{}, fmt.Errorf("unknown command %q (want stop, pause or resume)", command)
 	}
-	cfg := ControlConfig{
-		Command: command,
-		DataDir: envOr("ROUGHCAST_DATA_DIR", DefaultDataDir()),
-	}
-	fs := flag.NewFlagSet("roughcast ctl", flag.ContinueOnError)
-	fs.SetOutput(os.Stderr)
-	fs.StringVar(&cfg.DataDir, "data-dir", cfg.DataDir, "data directory")
-	if err := fs.Parse(args[1:]); err != nil {
-		return ControlConfig{}, err
-	}
-	if fs.NArg() != 0 {
-		return ControlConfig{}, fmt.Errorf("unexpected arguments: %s", strings.Join(fs.Args(), " "))
-	}
-	cfg.DataDir = strings.TrimSpace(cfg.DataDir)
-	if cfg.DataDir == "" {
+	dataDir = strings.TrimSpace(dataDir)
+	if dataDir == "" {
 		return ControlConfig{}, errors.New("data directory must not be empty")
 	}
-	return cfg, nil
+	return ControlConfig{Command: command, DataDir: dataDir}, nil
 }
 
 func envOr(key, fallback string) string {
