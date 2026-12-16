@@ -4,7 +4,7 @@ import (
 	"testing"
 )
 
-func TestParseServeConfigDefaults(t *testing.T) {
+func TestDefaultServeConfig(t *testing.T) {
 	t.Setenv("ROUGHCAST_ADDR", "")
 	t.Setenv("ROUGHCAST_DATA_DIR", "")
 	t.Setenv("ROUGHCAST_FFMPEG", "")
@@ -13,29 +13,35 @@ func TestParseServeConfigDefaults(t *testing.T) {
 	t.Setenv("ROUGHCAST_TTS_VOICE", "")
 	t.Setenv("ROUGHCAST_TTS_DATA", "")
 
-	cfg, err := ParseServeConfig([]string{"--data-dir", t.TempDir()})
+	cfg := DefaultServeConfig()
+	cfg.DataDir = t.TempDir()
+	cfg, err := FinalizeServeConfig(cfg, false, false, false)
 	if err != nil {
-		t.Fatalf("parse: %v", err)
+		t.Fatalf("finalize: %v", err)
 	}
 	if !cfg.Tray || !cfg.OpenBrowser {
 		t.Fatalf("defaults: tray=%v openBrowser=%v, want both true", cfg.Tray, cfg.OpenBrowser)
 	}
 }
 
-func TestParseServeConfigHeadless(t *testing.T) {
-	cfg, err := ParseServeConfig([]string{"--headless", "--data-dir", t.TempDir()})
+func TestFinalizeServeConfigHeadless(t *testing.T) {
+	cfg := DefaultServeConfig()
+	cfg.DataDir = t.TempDir()
+	cfg, err := FinalizeServeConfig(cfg, false, false, true)
 	if err != nil {
-		t.Fatalf("parse: %v", err)
+		t.Fatalf("finalize: %v", err)
 	}
 	if cfg.Tray || cfg.OpenBrowser {
 		t.Fatalf("headless: tray=%v openBrowser=%v, want both false", cfg.Tray, cfg.OpenBrowser)
 	}
 }
 
-func TestParseServeConfigNoOpenKeepsTray(t *testing.T) {
-	cfg, err := ParseServeConfig([]string{"--no-open", "--data-dir", t.TempDir()})
+func TestFinalizeServeConfigNoOpenKeepsTray(t *testing.T) {
+	cfg := DefaultServeConfig()
+	cfg.DataDir = t.TempDir()
+	cfg, err := FinalizeServeConfig(cfg, false, true, false)
 	if err != nil {
-		t.Fatalf("parse: %v", err)
+		t.Fatalf("finalize: %v", err)
 	}
 	if !cfg.Tray {
 		t.Fatal("--no-open must keep the tray")
@@ -45,11 +51,14 @@ func TestParseServeConfigNoOpenKeepsTray(t *testing.T) {
 	}
 }
 
-func TestParseServeConfigSocket(t *testing.T) {
+func TestFinalizeServeConfigSocket(t *testing.T) {
 	socket := t.TempDir() + "/roughcast.sock"
-	cfg, err := ParseServeConfig([]string{"--socket", socket, "--data-dir", t.TempDir()})
+	cfg := DefaultServeConfig()
+	cfg.Socket = socket
+	cfg.DataDir = t.TempDir()
+	cfg, err := FinalizeServeConfig(cfg, false, false, false)
 	if err != nil {
-		t.Fatalf("parse: %v", err)
+		t.Fatalf("finalize: %v", err)
 	}
 	if cfg.Socket != socket {
 		t.Fatalf("socket = %q", cfg.Socket)
@@ -59,12 +68,28 @@ func TestParseServeConfigSocket(t *testing.T) {
 	}
 }
 
-func TestParseServeConfigRejectsSocketAndAddr(t *testing.T) {
-	if _, err := ParseServeConfig([]string{
-		"--socket", t.TempDir() + "/roughcast.sock",
-		"--addr", "127.0.0.1:47801",
-		"--data-dir", t.TempDir(),
-	}); err == nil {
+func TestFinalizeServeConfigRejectsSocketAndAddr(t *testing.T) {
+	cfg := DefaultServeConfig()
+	cfg.Socket = t.TempDir() + "/roughcast.sock"
+	cfg.Addr = "127.0.0.1:47801"
+	cfg.DataDir = t.TempDir()
+	if _, err := FinalizeServeConfig(cfg, true, false, false); err == nil {
 		t.Fatal("want an error for --socket with --addr")
+	}
+}
+
+func TestNewControlConfig(t *testing.T) {
+	cfg, err := NewControlConfig("stop", " /tmp/data ")
+	if err != nil {
+		t.Fatalf("new control config: %v", err)
+	}
+	if cfg.Command != "stop" || cfg.DataDir != "/tmp/data" {
+		t.Fatalf("cfg = %+v", cfg)
+	}
+	if _, err := NewControlConfig("unknown", "/tmp/data"); err == nil {
+		t.Fatal("unknown ctl command should fail")
+	}
+	if _, err := NewControlConfig("stop", " "); err == nil {
+		t.Fatal("empty data dir should fail")
 	}
 }
