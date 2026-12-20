@@ -374,9 +374,10 @@ task icons   # regenerate the PWA and tray icons from web/icons/pictogram.svg
 The same check gate runs in the lefthook hooks: install them once with `task hooks`.
 
 The web build is embedded by `go:embed`. A checkout without a web build still compiles and serves a
-"UI not built" page; run `task web:build` to install it. The app icon is the studio pictogram on a
-quartic squircle; `web/icons/pictogram.svg` is the artwork and `web/scripts/render-icons.mjs` derives
-the PWA icons, the maskable icons, the Apple touch icon and the 32 px tray icon.
+"UI not built" page; run `task web:build` to install it. The app icon is the studio pictogram on
+its quartic-squircle tile; `web/icons/pictogram.svg` is the artwork copy from
+`studio-page/design/pictograms/roughcast.svg` and `web/scripts/render-icons.mjs` derives the PWA
+icons, the maskable icons, the Apple touch icon and the 32 px tray icon.
 
 ## Known limits
 

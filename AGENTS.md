@@ -228,9 +228,10 @@ sends the same stop command; pause and resume work through the CLI the same way.
   binary version is stamped at build time through `internal/version` (`-ldflags`); never hand-edit a
   version constant.
 - **Run `task check` before calling work done.** The lefthook pre-push hook runs the same gate.
-- **The app icon is a derived asset.** `web/icons/pictogram.svg` is the hand-authored artwork;
-  `web/scripts/render-icons.mjs` derives the PWA icons, the maskable icons, the Apple touch icon
-  and the 32 px tray icon. Never hand-edit a generated file, and never edit `internal/web/dist`.
+- **The app icon is a derived asset.** `web/icons/pictogram.svg` is the studio pictogram source
+  copy (from `studio-page/design/pictograms/roughcast.svg`); `web/scripts/render-icons.mjs`
+  derives the PWA icons, the maskable icons, the Apple touch icon and the 32 px tray icon. Never
+  hand-edit a generated file, and never edit `internal/web/dist`.
 - **Open work belongs in a plan or an issue**, not in a comment nobody reads.
 
 ## Gotchas

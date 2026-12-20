@@ -1,6 +1,6 @@
 /* Roughcast app shell. The local Go server owns the data; the worker only keeps the UI
    installable and available when the loopback server is briefly unreachable. */
-const CACHE = 'roughcast-shell-v4';
+const CACHE = 'roughcast-shell-v5';
 const SHELL = [
   '/',
   '/manifest.webmanifest',

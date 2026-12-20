@@ -43,14 +43,13 @@ lib/types.ts            shared domain types
 
 ## App icon
 
-`web/icons/pictogram.svg` is the hand-authored artwork and the only source of the mark. It follows
-the studio template: 512×512, graphite `#0b0f14`, one 14 px gray structure (`#d1d5db`) and one
-functional orange accent (`#f97316`). The mark is never redrawn for a smaller surface; it is
-reframed.
+`web/icons/pictogram.svg` is the studio pictogram (a copy of
+`studio-page/design/pictograms/roughcast.svg`) and the only source of the mark: the
+machined-gloss artwork on its quartic-squircle tile (`x⁴ + y⁴ = r⁴`). It is never redrawn for a
+smaller surface; the renderer only reframes it for the square, opaque variants.
 
-`web/scripts/render-icons.mjs` puts the artwork on a quartic superellipse (`x⁴ + y⁴ = r⁴`, the
-squircle) and derives the PWA icons, the maskable icons, the 180 px Apple touch icon and the 32 px
-tray icon:
+`web/scripts/render-icons.mjs` derives the PWA icons, the maskable icons, the 180 px Apple touch
+icon and the 32 px tray icon:
 
 ```bash
 node web/scripts/render-icons.mjs          # write the assets
