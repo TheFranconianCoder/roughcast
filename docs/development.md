@@ -49,7 +49,9 @@ machined-gloss artwork on its quartic-squircle tile (`x⁴ + y⁴ = r⁴`). It i
 smaller surface; the renderer only reframes it for the square, opaque variants.
 
 `web/scripts/render-icons.mjs` derives the PWA icons, the maskable icons, the 180 px Apple touch
-icon and the 32 px tray icon:
+icon and the 32 px tray icon. The maskable icons are full-bleed without a drawn squircle, with the
+glyph in the central 80% safe-zone circle; manifest icon URLs carry a `?v=N` cache-buster bumped
+together with the service-worker cache name:
 
 ```bash
 node web/scripts/render-icons.mjs          # write the assets

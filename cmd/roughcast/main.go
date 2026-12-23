@@ -426,6 +426,19 @@ func envOr(key, fallback string) string {
 }
 
 func runServe(cfg app.ServeConfig) error {
+	if cfg.Socket != "" {
+		lock, err := app.AcquireInstanceLock(cfg.Socket + ".lock")
+		if err != nil {
+			if errors.Is(err, app.ErrInstanceLocked) {
+				return fmt.Errorf("socket %s is already in use: %w", cfg.Socket, err)
+			}
+			return fmt.Errorf("lock socket %s: %w", cfg.Socket, err)
+		}
+		defer lock.Release()
+		if app.SocketAccepts(cfg.Socket) {
+			return fmt.Errorf("socket %s is already in use by another roughcast instance", cfg.Socket)
+		}
+	}
 	if err := os.MkdirAll(cfg.DataDir, 0o755); err != nil {
 		return fmt.Errorf("create data directory: %w", err)
 	}

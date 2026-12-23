@@ -1,12 +1,14 @@
 /* Roughcast app shell. The local Go server owns the data; the worker only keeps the UI
    installable and available when the loopback server is briefly unreachable. */
-const CACHE = 'roughcast-shell-v5';
+const CACHE = 'roughcast-shell-v6';
 const SHELL = [
   '/',
   '/manifest.webmanifest',
   '/icon.svg',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
+  '/icons/icon-192.png?v=2',
+  '/icons/icon-512.png?v=2',
+  '/icons/maskable-192.png?v=2',
+  '/icons/maskable-512.png?v=2',
 ];
 
 self.addEventListener('install', (event) => {

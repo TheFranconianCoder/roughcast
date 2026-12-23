@@ -71,7 +71,10 @@ roughcast serve --data-dir <data-dir> --socket /run/user/…/roughcast.sock
 ```
 
 There is no tray and no browser opening in this mode. Portier holds the public
-origin, proxies HTTP and keeps the origin stable across restarts.
+origin, proxies HTTP and keeps the origin stable across restarts. Roughcast
+holds an exclusive lock next to the socket and refuses to start when a live
+listener already answers there, so a stale Portier supervisor or a manual
+start cannot silently take over the path.
 
 While the PWA is open, the app keeps one `/api/v1/control/events` SSE stream
 open. Portier counts that live request as activity, so a `lazy` app is not

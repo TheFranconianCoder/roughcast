@@ -230,8 +230,10 @@ sends the same stop command; pause and resume work through the CLI the same way.
 - **Run `task check` before calling work done.** The lefthook pre-push hook runs the same gate.
 - **The app icon is a derived asset.** `web/icons/pictogram.svg` is the studio pictogram source
   copy (from `studio-page/design/pictograms/roughcast.svg`); `web/scripts/render-icons.mjs`
-  derives the PWA icons, the maskable icons, the Apple touch icon and the 32 px tray icon. Never
-  hand-edit a generated file, and never edit `internal/web/dist`.
+  derives the PWA icons, the maskable icons (full-bleed, no drawn squircle, glyph inside the
+  central 80% safe zone), the Apple touch icon and the 32 px tray icon. Manifest icon URLs carry a
+  `?v=N` cache-buster; bump it together with `CACHE` in `web/public/sw.js` when icon bytes change.
+  Never hand-edit a generated file, and never edit `internal/web/dist`.
 - **Open work belongs in a plan or an issue**, not in a comment nobody reads.
 
 ## Gotchas
