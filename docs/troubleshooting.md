@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Roughcast is intentionally local and small. Most failures are caused by browser capture limits,
+Roughcast is local and small. Most failures are caused by browser capture limits,
 missing optional tools, or a tab that was closed or throttled.
 
 ## First checks
@@ -67,7 +67,7 @@ Export runs in real time in the browser. It is sensitive to hidden or throttled 
 - Do not minimize the window during the canvas pass.
 - Avoid long exports on battery-saver or heavily loaded machines.
 - If the video stops advancing for four seconds, export fails with a stall message.
-- If the canvas produces no frames, export fails rather than writing an empty file.
+- If the canvas produces no frames, export fails and writes no empty file.
 
 MP4 and cut outs require ffmpeg. WebM without cut outs and without voiceover works with the native
 duration patch and no external tools.
@@ -153,8 +153,8 @@ reopening the project regenerates it when a provider is available.
 
 ## Data and backup
 
-The database alone is not a complete backup. Copy the entire data directory after stopping the
-server:
+Copy the entire data directory after stopping the server; the database does not contain the media
+or voice files:
 
 ```text
 roughcast.db

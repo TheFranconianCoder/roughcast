@@ -211,7 +211,7 @@ The raw media is not cropped. Crop is applied while rendering the scene.
 
 ## Frame and background
 
-Frame settings are baked into the preview and export, not into the raw take.
+Frame settings are applied in the preview and export and do not alter the raw take.
 
 | Field | Meaning |
 | --- | --- |
@@ -233,10 +233,10 @@ The window corner radius starts at 0.005 of output height, which is about 5 px a
 
 ## 3D window view
 
-The tilt is a timed `view3d` annotation in `project.annotations`, not a project-wide switch. It is
-autosaved, participates in undo/redo, appears in the timeline and the element list, and supports
-selection, deletion, timing edits and edge links like every other annotation. `+ 3D view` creates
-one from the playhead with a 4 s duration and the gentle default tilt: the right-side view
+The tilt is a timed `view3d` annotation in `project.annotations`; there is no project-wide switch.
+It is autosaved, participates in undo/redo, appears in the timeline and the element list, and
+supports selection, deletion, timing edits and edge links like every other annotation. `+ 3D view`
+creates one from the playhead with a 4 s duration and the gentle default tilt: the right-side view
 (`-8°` yaw, `4°` pitch), where the window's right edge is the nearer edge. The button is disabled
 while there is no timeline, and on a single take while the frame is off.
 
@@ -252,9 +252,9 @@ ramp back to flat over `exitMs` before the end. Outside every range the render i
 `startMs` and `endMs` the pose is `{ 0, 0 }` but stays active, so the renderer keeps the projected
 path across the edges and a flat pose composites 1:1.
 
-Overlapping `view3d` ranges cross-fade instead of snapping. The active ranges are folded in start
+Overlapping `view3d` ranges cross-fade. The active ranges are folded in start
 order (stable by array index on a tie): each lerps the running pose toward its angles by its own ramp
-weight (`min(enter, exit)`). A newer range starts from the pose already on screen and hands back to
+weight (`min(enter, exit)`). A newer range starts from the pose already on screen and returns to
 the older range as it exits. This matches the zoom fold in `docs/animations-and-zoom.md`. A pose with
 zero angles renders flat, but the annotation stays in place.
 
@@ -274,9 +274,9 @@ the composition content plane; the per-clip background stays flat.
 
 The inspector shows Turn (yaw) and Tilt (pitch) sliders, Subtle (-8/4) and Steep (-22/12) presets,
 both looking from the right, and the generic Start, End, Duration, Enter time and Exit time fields;
-there the enter and exit times are the ramp lengths. The `view3d` annotation is a controller, not a drawable element: it has no
-bounding box, handles or hit target, and the pointer mapping still inverse-projects input for every
-spatial annotation on the tilted window.
+there the enter and exit times are the ramp lengths. The `view3d` annotation is a controller: it has
+no bounding box, handles or hit target, and the pointer mapping still inverse-projects input for
+every spatial annotation on the tilted window.
 
 ## Annotations
 
@@ -378,8 +378,8 @@ The row count grows with the densest overlap. The panel is sized so about eight 
 scrolling; more lanes scroll vertically. The bars are very slim: 3 px high with a 6 px row pitch,
 plus an invisible hit area for selection. The vertical grid spans the whole lower area at all times,
 even where no bar is packed, so the time axis stays readable. The timeline is a visualization and a
-seek surface, not a drag surface. The ruler is sticky and rendered separately from the lanes. At a
-zoom above 1× the inner track is wider than the viewport and scrolls horizontally; the ruler tick
+seek view; its bars cannot be dragged. The ruler is sticky and rendered separately from the lanes.
+At a zoom above 1× the inner track is wider than the viewport and scrolls horizontally; the ruler tick
 density follows the visible span.
 
 ## Preview playback

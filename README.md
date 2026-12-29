@@ -14,38 +14,38 @@ Roughcast records a browser window or a monitor with `getDisplayMedia`, writes t
 chunks to a local Go server, and opens a canvas-based editor for the cut, zooms, text, scribbles,
 and manual click rings.
 
-It is deliberately small and local:
+Design choices:
 
 - one Go binary with the Svelte UI embedded;
-- loopback only, no account, no cloud by default;
+- loopback only, with no account and no cloud service by default;
 - the raw recording is immutable; edits live in a JSON project;
-- **video only in step 1** — no microphone, no system audio, no camera;
+- **Video only in step 1:** microphone, system audio, and camera capture are not implemented;
 - voiceover is local by default; the optional AssemblyAI provider is an explicit server-side opt-in
   that sends only the spoken text to a third party.
 
-> **Honest limitation:** a browser cannot remove the system cursor from a desktop recording. The
+> **Limitation:** a browser cannot remove the system cursor from a desktop recording. The
 > cursor is recorded as-is. Roughcast can add manual click rings and annotations in the editor, but
 > it cannot smooth or hide the cursor automatically.
 
 ## Documentation
 
 Detailed documentation lives in [`docs/`](docs/README.md). Start with the
-[architecture](docs/architecture.md); [AGENTS.md](AGENTS.md) owns the working agreements. The
+[architecture](docs/architecture.md); [AGENTS.md](AGENTS.md) contains the working agreements. The
 [docs index](docs/README.md) maps every document, every ADR and the plans.
 
-The short version:
+Documentation overview:
 
-- [Architecture](docs/architecture.md) — principles, startup, components, concurrency, persistence
-- [Recording](docs/recording.md) — capture engines, chunk upload, recovery
-- [Editor and timeline](docs/editor-and-timeline.md) — project model, trim, annotations, autosave
-- [Animations and zoom](docs/animations-and-zoom.md) — enter and exit effects, word stagger, draw-on strokes, zoom ramps
-- [Export](docs/export.md) — canvas render pass, server finishing, formats
-- [Compositions](docs/compositions.md) — clip references, canvas layout, per-clip framing, export
-- [Voiceover](docs/voiceover.md) — local and AssemblyAI providers, timing, the implicit freeze, export mix
-- [Portier](docs/portier.md) — optional registration, stable origin, mise runner, restart and busy handling
-- [API and data](docs/api-and-data.md) — data directory, SQLite schema, HTTP API, control token
-- [Development](docs/development.md) — build, tests, repository layout, quality gates
-- [Troubleshooting](docs/troubleshooting.md) — known limits and failure modes
+- [Architecture](docs/architecture.md): principles, startup, components, concurrency, persistence
+- [Recording](docs/recording.md): capture engines, chunk upload, recovery
+- [Editor and timeline](docs/editor-and-timeline.md): project model, trim, annotations, autosave
+- [Animations and zoom](docs/animations-and-zoom.md): enter and exit effects, word stagger, draw-on strokes, zoom ramps
+- [Export](docs/export.md): canvas render pass, server finishing, formats
+- [Compositions](docs/compositions.md): clip references, canvas layout, per-clip framing, export
+- [Voiceover](docs/voiceover.md): local and AssemblyAI providers, timing, the implicit freeze, export mix
+- [Portier](docs/portier.md): optional registration, stable origin, mise runner, restart and busy handling
+- [API and data](docs/api-and-data.md): data directory, SQLite schema, HTTP API, control token
+- [Development](docs/development.md): build, tests, repository layout, quality gates
+- [Troubleshooting](docs/troubleshooting.md): known limits and failure modes
 
 ## Requirements
 
@@ -53,7 +53,7 @@ To run a release binary:
 
 - A current Chrome or Edge on the machine that records
 - Optional: `ffmpeg` on the `PATH` (or `--ffmpeg`) to export MP4, remux WebM with a cue index, cut out ranges, and mux voiceover audio
-- Optional: a local TTS engine for AI voiceover — `espeak-ng` or Piper on Linux, `say` on macOS; Piper needs a voice model and both can be selected with `--tts`/`--tts-model`
+- Optional: a local TTS engine for AI voiceover: `espeak-ng` or Piper on Linux, `say` on macOS; Piper needs a voice model and both can be selected with `--tts`/`--tts-model`
 - Optional: an AssemblyAI account and API key for the opt-in cloud voiceover provider; local remains the default
 - Optional: a desktop with a system tray host (StatusNotifierItem on Linux) for the tray icon; `--headless` runs without a tray
 
@@ -109,11 +109,12 @@ selected with `--tts /path/to/piper --tts-model /path/to/voice.onnx`. `--tts-voi
 voice and `--tts-data` points at an eSpeak data directory for a bundled engine. Voiceover export
 requires ffmpeg; generation and playback work without it.
 
-AssemblyAI is an explicit opt-in, never a default or a fallback. Select it with
-`--tts-provider assemblyai`, set `ASSEMBLYAI_API_KEY` (or `--assemblyai-api-key`), and choose the
-region (`--assemblyai-region us|eu`, default `eu`) and language (`--tts-language`, default
-`english`). Spoken text then leaves the machine and is billed per character; the key stays on the
-server and is never sent to the browser or logged. Cached audio keeps working offline.
+AssemblyAI is an explicit opt-in; Roughcast does not select it by default or fall back to it.
+Select it with `--tts-provider assemblyai`, set `ASSEMBLYAI_API_KEY` (or
+`--assemblyai-api-key`), and choose the region (`--assemblyai-region us|eu`, default `eu`) and
+language (`--tts-language`, default `english`). Spoken text then leaves the machine and is billed
+per character; the key stays on the server and is never sent to the browser or logged. Cached
+audio keeps working offline.
 
 The maintained Piper is [`OHF-Voice/piper1-gpl`](https://github.com/OHF-Voice/piper1-gpl); the
 original `rhasspy/piper` is archived, but both use the same `--model`/`--output_file` CLI and voice
@@ -124,9 +125,9 @@ same details are in `/api/v1/system` as `ttsError`, `ttsBinary`, `ttsModel` and 
 The UI is an installable PWA. Chrome or Edge can install it from the address bar (or the footer
 button) and open Roughcast in its own window. Loopback counts as a secure context, so no HTTPS
 certificate is needed. The installed window uses the Window Controls Overlay: the app header becomes
-the title bar, the platform's minimise/maximise/close buttons sit in its right edge, and the empty
+the title bar, the platform's minimize/maximize/close buttons sit in its right edge, and the empty
 parts of the header drag the window. The page scrolls inside a container below that header, so the
-custom scrollbar starts under the window controls instead of running beneath them. The app shell is
+custom scrollbar starts under the window controls and does not run beneath them. The app shell is
 cached by a small service worker; the library, recording and export still require the local server.
 
 For development, run the Go server and Vite separately:
@@ -139,13 +140,13 @@ cd web && pnpm install && pnpm dev # :5174, proxies /api
 ## Portier (optional)
 
 Roughcast runs standalone by default: it listens on `127.0.0.1:47801`, opens the browser and shows
-the tray. Portier is an optional local agent that can own a stable origin, start Roughcast on demand
-and proxy it over a Unix socket. Without Portier nothing changes.
+the tray. Portier is an optional local agent that can provide a stable origin, start Roughcast on
+demand and proxy it over a Unix socket. Portier is not required for standalone use.
 
 Requirements:
 
 - the `portier` CLI on `PATH` and an installed Portier agent (`portier install`);
-- an installed Roughcast binary, not a `go run` temporary build.
+- an installed Roughcast binary; a `go run` temporary build is not supported.
 
 `roughcast install` fails with a clear message when Portier is missing; it never installs Portier
 itself.
@@ -159,11 +160,11 @@ itself.
 
 Useful flags:
 
-- `--name NAME` — the Portier registration name (default `roughcast`). The name is the identity and
+- `--name NAME`: the Portier registration name (default `roughcast`). The name is the identity and
   is independent of the mise tool name.
-- `--mise`, `--mise-tool NAME`, `--mise-dir DIR`, `--mise-bin PATH` — run the app through
+- `--mise`, `--mise-tool NAME`, `--mise-dir DIR`, `--mise-bin PATH`: run the app through
   `mise exec` so updates follow the mise tool instead of a pinned version path.
-- `--mode lazy|eager` — start when the origin is opened (default) or eagerly.
+- `--mode lazy|eager`: start when the origin is opened (default) or eagerly.
 - `--data-dir DIR`, `--no-open`.
 - `roughcast install` refuses while a standalone Roughcast is running; quit the tray/window first.
 
@@ -221,20 +222,20 @@ command. The recording tab receives it over SSE.
 
 ## Editor
 
-The editor fills the viewport and never scrolls the page. The video takes the centre, the element
+The editor fills the viewport and never scrolls the page. The video is centered, the element
 list is on the left, the inspector on the right, and a stacked timeline sized for about eight lanes
 runs across the bottom. Clicking an element in the list highlights it in both places and seeks the
 video to just inside its start; clicking a bar in the timeline selects it without moving the
 playhead. The timeline has its own sticky time ruler, so any point in the
 video stays reachable even when element bars cover the lanes below.
 
-Annotation editing works both ways:
+Editing works in three places:
 
 - **On the canvas:** click a selected annotation to drag it, use the orange handle to resize text,
   shapes, and rings. Shapes expose their two defining points; text uses a bottom-right size handle.
 - **On the timeline:** the slim bars are read-only. Click one to select it without moving the
   playhead; use the inspector or the element sidebar's playhead and reference alignment to change
-  its timing. The timeline is a seek and overview surface, not a drag surface.
+  its timing. The timeline is for seeking and overview; its bars cannot be dragged.
 - **In the inspector:** exact numeric position, size, geometry, and time values. Spatial values are
   shown in pixels: crop in source pixels, annotations and zoom focus in the framed body, and frame
   padding/radius in the output canvas.
@@ -250,7 +251,7 @@ Annotation editing works both ways:
   content while you adjust it.
 - **Zoom:** add a segment at the playhead, adjust scale and focus; the focus can be picked directly
   from the frame. Zoom scales and pans the whole framed window, including its chrome, toward the
-  focus like a camera push-in; the outer background border can only shrink, never grow.
+  focus; the outer background border can only shrink, never grow.
 - **Text:** click the frame, type in the inspector, choose from 11 bundled OFL fonts across
   handwriting, sans, serif, mono and display groups (SIL OFL 1.1 via `@fontsource`), and pick a
   rise, fade, pop, bounce, blur, wipe, slide, zoom-in or typewriter entry. Word stagger applies the
@@ -264,7 +265,7 @@ Annotation editing works both ways:
   set the strength, and feather the edge. Redactions are applied to the video before annotations, so
   text, shapes, click rings and highlighters stay above the redacted area.
 - **Highlighter:** drag a multi-line marker area. It is rendered as two hand-drawn marker strokes
-  per line, with the thickness of a text line, and is actively drawn on entry. The colour and
+  per line, with the thickness of a text line, and is actively drawn on entry. The color and
   opacity are editable; highlights sit behind text and shapes so labels stay readable.
 - **Placeholder:** insert a pure-background pause at the playhead. The output timeline grows by the
   chosen duration, the source video waits on the same moment, and then continues. There is no
@@ -278,28 +279,28 @@ Annotation editing works both ways:
   padding and rounded corners, a drop shadow, and optional artificial window chrome (macOS,
   Windows, or a minimal bar). The window title is editable. **Frame aspect** sets the outer canvas
   independently of the crop, so a cropped window can still render on 16:9, 9:16, 4:3, 3:2, 1:1, or
-  21:9; the video keeps its cropped aspect inside. These settings are baked into the export, not
-  into the raw take. Canvas geometry follows the encoded video frame, not the capture-settings
-  metadata, so a square window stays square even if the track reported 16:9. The window corner
-  radius starts at 5px at 1080p.
+  21:9; the video keeps its cropped aspect inside. These settings are applied during export and do
+  not alter the raw take. Canvas geometry is derived from the encoded video frame; the
+  capture-settings metadata is not used, so a square window stays square even if the track reported
+  16:9. The window corner radius starts at 5px at 1080p.
 - **Export:** renders the canvas in real time, then finishes the file on the local server. Choose
   **MP4 (H.264)** or **WebM (VP9)**. MP4 is the default when `ffmpeg` is available and needs the
   optional binary; WebM works without it. Every finished file carries a duration header, so VLC and
   other players show the length. Quality can be **Standard**, **High** (default), or **Maximum**;
   with MP4 it maps to the x264 CRF, with WebM it raises the VP9 bitrate. Keep the tab visible while
   the canvas is recorded. The raw capture is already compressed, so a maximum-quality export cannot
-  recover detail that was lost during recording — but it avoids adding a second layer of visible
+  recover detail that was lost during recording, but it avoids adding a second layer of visible
   artifacts.
 
 The project auto-saves. Undo/redo is `Ctrl+Z` / `Ctrl+Shift+Z`.
 
 ## Voiceover
 
-Text annotations can be marked **Voiceover**. They are spoken by a TTS provider instead of being
-drawn on the canvas; the editor keeps them in the element list and timeline. Every local voice line
+Text annotations can be marked **Voiceover**. They are spoken by a TTS provider and are not drawn
+on the canvas; the editor keeps them in the element list and timeline. Every local voice line
 stores its own voice, rate and volume; the AssemblyAI provider uses one server-configured voice and
-language. The natural audio length becomes the annotation's duration, so a line is never cut to a
-fixed slot and is never time-stretched.
+language. The natural audio length becomes the annotation's duration, so a line is not cut to a
+fixed slot or time-stretched.
 
 The first generation happens in the local server and is cached in the data directory. Playback uses
 the cached WAV; the export sends a voiceover manifest with the video so ffmpeg can mix the lines at
@@ -317,18 +318,18 @@ the numbers on the cards show it. **Combine into composition** creates a new lib
 A composition is a timeline of references with per-clip settings:
 
 - **Trim** is source time inside that recording, so each clip can keep only the useful part.
-- **Crop** is applied to that clip only. A full-frame clip is not cropped by its neighbour.
+- **Crop** applies to that clip only. A full-frame clip is not cropped by its neighbor.
 - **Canvas size** is the largest cropped recording. Smaller recordings keep their native pixel size
-  and sit centred on their own background; they are never stretched to fill the canvas. A **Frame
+  and sit centered on their own background; they are never stretched to fill the canvas. A **Frame
   aspect** (`Auto`, `16:9`, `9:16`, `4:3`, `3:2`, `1:1`, `21:9`) can extend that canvas around the
   native content; annotations and zoom stay attached to the content box.
-- **Background** defaults to the average colour of four sampled frames from that clip, darkened for
-  contrast. It can be resampled, set to a solid colour, or turned into a gradient per clip.
+- **Background** defaults to the average color of four sampled frames from that clip, darkened for
+  contrast. It can be resampled, set to a solid color, or turned into a gradient per clip.
 - **Window chrome** (`macOS`, `Windows`, or `minimal`) is sized from that clip's own height. A 540p
   clip therefore gets a smaller title bar than a 1080p clip. Chrome is optional; without it the clip
   still keeps its background around the native-size video.
 - **Padding** insets that clip's window in canvas pixels; it is stored per clip and can differ
-  between the stapled recordings.
+  between clips.
 - Clips can be reordered, added, or removed. Space plays and pauses; the arrow keys step one second.
 - The library card carries the composition kind, the combined duration, and the first clip's poster.
 
@@ -381,7 +382,7 @@ icons, the maskable icons, the Apple touch icon and the 32 px tray icon.
 
 ## Known limits
 
-- System cursor is baked into the recording; no automatic smoothing, idle hiding, or click
+- The system cursor is recorded as pixels; there is no automatic smoothing, idle hiding, or click
   detection.
 - The browser records VP9 4:2:0. **Maximum** bitrate reduces compression artifacts, but fine red/blue
   text edges can still soften. The raw take is compressed; export cannot recover lost detail.

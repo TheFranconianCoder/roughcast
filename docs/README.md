@@ -3,7 +3,7 @@
 These documents describe how Roughcast works: the local Go server, the browser recorder, the
 project model, the canvas renderer, and the export pipeline. They complement the
 [README](../README.md), which is the short overview and quick start, and [AGENTS.md](../AGENTS.md),
-which owns orientation and the working agreements.
+which covers orientation and the working agreements.
 
 ## Document map
 
@@ -36,9 +36,9 @@ what follows from it. A rule that changes needs the ADR changed first.
 | [0006](adr/0006-one-sqlite-connection.md) | One SQLite connection and one finalization mutex |
 | [0007](adr/0007-edge-links-are-follower-constraints.md) | Edge links are follower constraints on overlays only |
 | [0008](adr/0008-tilted-window-is-a-timed-annotation.md) | The tilted window is a timed annotation |
-| [0009](adr/0009-time-effects-remap-overlay-edges.md) | Time effects remap overlay edges, not their animation flanks |
+| [0009](adr/0009-time-effects-remap-overlay-edges.md) | Time effects remap overlay edges and leave animation durations unchanged |
 | [0010](adr/0010-assemblyai-tts-is-an-explicit-opt-in.md) | AssemblyAI TTS is an explicit, server-side opt-in |
-| [0011](adr/0011-portier-is-an-optional-runner.md) | Portier is an optional runner, not a dependency |
+| [0011](adr/0011-portier-is-an-optional-runner.md) | Portier is an optional runner |
 
 ## Reading paths
 
@@ -46,7 +46,7 @@ what follows from it. A rule that changes needs the ADR changed first.
   [Recording](recording.md) and [Editor and timeline](editor-and-timeline.md).
 - **Working on visual behavior:** read [Animations and zoom](animations-and-zoom.md) and
   [Export](export.md). The preview and the export share the same renderer, so both documents matter.
-- **Working on storage or the HTTP surface:** read [API and data](api-and-data.md), the store
+- **Working on storage or the HTTP API:** read [API and data](api-and-data.md), the store
   section of [Architecture](architecture.md), and ADRs 0002 and 0006.
 - **Debugging a capture or export:** read [Troubleshooting](troubleshooting.md) after the relevant
   pipeline document.
@@ -54,8 +54,9 @@ what follows from it. A rule that changes needs the ADR changed first.
 ## Conventions
 
 - These documents use American English.
-- Behavior is described from the current implementation, not from a future roadmap.
-- Code references point at the files that own a behavior. When behavior changes, update the
+- Behavior is described from the current implementation; future plans are not described as
+  implemented.
+- Code references point at the files that implement a behavior. When behavior changes, update the
   matching document in the same change.
 - Times are in milliseconds unless a section says otherwise. Positions are normalized to `0..1`
   unless a section says otherwise.

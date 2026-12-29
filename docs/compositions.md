@@ -122,10 +122,10 @@ The `Size` control offers:
 ## 3D window view
 
 A composition stores the tilt as a `view3d` annotation in its edit layer (`edit.annotations`). The
-projection plane is the composition content rectangle, not the outer canvas: the active clip window
-and the composition annotations are drawn into one layer and projected together, while the per-clip
-background stays flat across the whole canvas. Every clip therefore shares the same active pose;
-there are no per-clip angles or per-clip tilt annotations. See
+projection plane covers the composition content rectangle; the outer canvas is not projected. The
+active clip window and the composition annotations are drawn into one layer and projected together,
+while the per-clip background stays flat across the whole canvas. Every clip therefore shares the
+same active pose; there are no per-clip angles or per-clip tilt annotations. See
 [Animations and zoom](animations-and-zoom.md) for the render order.
 
 ## Per-clip layout
@@ -134,7 +134,7 @@ Each clip is placed with `compositionLayout()` in `web/src/lib/composition.ts`:
 
 1. Compute the cropped source size.
 2. Subtract the clip's padding from the canvas.
-3. Size chrome from the clip's own cropped height, not from the canvas height.
+3. Size chrome from the clip's own cropped height; do not use the canvas height.
 4. Compute a scale that is at most `1`.
 5. Center the window and body in the canvas.
 
@@ -177,7 +177,7 @@ Chrome is optional per clip:
 Chrome height is capped at 10% of the native cropped clip height and at least 12 pixels before the
 clip is scaled. The title is stored per clip and can be edited in the inspector.
 
-Chrome is part of the rendered window. It is not the real operating system window and has no
+Chrome is part of the rendered window. It is not the actual operating system window and has no
 interactive behavior.
 
 ## Editing a composition
@@ -225,8 +225,8 @@ compositions that used it.
 - Playback skips it.
 - The user can remove the missing clip and save the composition.
 
-This is intentional: a source recording may be deleted for privacy or space, but the composition
-project should remain inspectable and repairable.
+A source recording may be deleted for privacy or space; the composition project stays inspectable
+and repairable.
 
 ## Limits
 
@@ -234,7 +234,8 @@ project should remain inspectable and repairable.
 - Composition duration is limited to 24 hours when saved.
 - A composition can only reference takes, not other compositions.
 - A source must be `ready` or `partial` and have a known video size.
-- Deleting a composition removes its project and copied poster, not the source recordings.
+- Deleting a composition removes its project and copied poster and leaves the source recordings
+  untouched.
 
 ## Related documents
 

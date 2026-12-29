@@ -46,7 +46,7 @@ lib/types.ts            shared domain types
 `web/icons/pictogram.svg` is the studio pictogram (a copy of
 `studio-page/design/pictograms/roughcast.svg`) and the only source of the mark: the
 machined-gloss artwork on its quartic-squircle tile (`x⁴ + y⁴ = r⁴`). It is never redrawn for a
-smaller surface; the renderer only reframes it for the square, opaque variants.
+smaller size; the renderer only reframes it for the square, opaque variants.
 
 `web/scripts/render-icons.mjs` derives the PWA icons, the maskable icons, the 180 px Apple touch
 icon and the 32 px tray icon. The maskable icons are full-bleed without a drawn squircle, with the
@@ -157,10 +157,10 @@ app, and runs the audit when `go.mod` or `go.sum` changes; pre-push runs `task c
 
 ## Conventions
 
-The working agreements are owned by [AGENTS.md](../AGENTS.md); this document only repeats the build
-mechanics. In short: loopback only, CGO off, the take is immutable, chunks are the source of truth,
-the browser renders and the server finishes, errors are sentinel types, and all artifacts are
-written in English.
+The working agreements live in [AGENTS.md](../AGENTS.md); this document covers the build mechanics.
+In short: loopback only, CGO off, the take is immutable, chunks are the source of truth, the browser
+renders and the server finishes, errors are sentinel types, and all artifacts are written in
+English.
 
 ## Editing the documentation
 

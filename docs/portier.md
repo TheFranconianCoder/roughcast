@@ -1,14 +1,14 @@
 # Portier integration (optional)
 
-Roughcast runs as before without Portier. The integration is an opt-in choice:
-Portier owns a stable origin, starts `roughcast serve` on demand and proxies it
+Roughcast runs standalone without Portier. The integration is an opt-in choice:
+Portier provides a stable origin, starts `roughcast serve` on demand and proxies it
 over a Unix socket. The normal binary, the tray and the standalone TCP server
 are unchanged.
 
 ## Requirements
 
 - The `portier` CLI on `PATH`.
-- The installed Roughcast binary, not a `go run` temporary build.
+- An installed Roughcast binary; a `go run` temporary build is not supported.
 - An installed Portier agent (`portier install`).
 
 `roughcast install` fails with a clear message when Portier is missing. It does
@@ -40,7 +40,7 @@ Flags:
 
 ## Identity
 
-Portier registers an app by its **name**, not by its binary path. The name is
+Portier registers an app by its **name**, independent of its binary path. The name is
 independent of the mise tool name:
 
 ```text
@@ -82,7 +82,7 @@ idle-stopped under an open window. Closing the PWA ends the stream; after
 `idle_timeout` Portier stops the app. The stream is app-wide; the Recorder
 subscribes to the same connection for stop/pause/resume commands. The Settings
 page shows the origin the window was opened from; `/api/v1/system` also reports
-`outerOrigin` from the `PORTIER_ORIGIN` environment for other surfaces. The app's
+`outerOrigin` from the `PORTIER_ORIGIN` environment for other callers. The app's
 `/api/v1/status` reports `lifecycle`, `version` and `busy`; `/api/v1/quit`
 shuts it down gracefully.
 

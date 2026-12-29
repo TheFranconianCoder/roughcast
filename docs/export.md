@@ -3,7 +3,7 @@
 Export turns the editable project into a new video file. The raw take stays untouched. Roughcast
 renders the project in the browser in real time, then asks the local server to finish the file.
 
-The process is deliberately simple:
+The process has five steps:
 
 1. The browser draws the project to an offscreen canvas.
 2. `canvas.captureStream()` and `MediaRecorder` record that canvas to WebM.
@@ -32,7 +32,7 @@ including:
 - The timed 3D window tilt (a `view3d` annotation), projected by the same renderer as the preview
 - Redactions, highlights, text effects, shapes, and rings
 
-The 3D window view is a `view3d` annotation baked into the export because preview and export call
+The 3D window view is a `view3d` annotation included in the export because preview and export call
 the same canvas renderer. There is no separate projection pass; if the preview shows a tilt at a
 given output time, the exported file is produced from those same pixels, and a range outside the
 annotation exports flat. Both preview and export composite the prepared window layer through the
@@ -47,8 +47,8 @@ The browser records at a target bitrate derived from the output size and frame r
 | High (default) | 0.35 | 21.8 Mbps |
 | Maximum | 0.75 | 46.7 Mbps |
 
-The value is clamped to 8–120 Mbps. This is the bitrate for the intermediate WebM, not necessarily
-the final MP4 bitrate.
+The value is clamped to 8–120 Mbps. This bitrate applies to the intermediate WebM; the final MP4
+bitrate can differ.
 
 ### Real-time constraints
 
@@ -64,8 +64,8 @@ The export loop:
 5. Redraws the canvas every animation frame.
 6. Stops at the trim end.
 
-If the video stops advancing for more than four seconds, the export fails with a message instead of
-producing a stalled file. An export that produces no frames also fails.
+If the video stops advancing for more than four seconds, the export fails with a message and does
+not write a stalled file. An export that produces no frames also fails.
 
 ## Cut outs
 

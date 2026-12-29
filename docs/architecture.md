@@ -22,12 +22,12 @@ explicitly configured for it.
   [ADR 0002](adr/0002-chunks-are-the-source-of-truth.md).
 - **The browser renders, the server finishes.** The canvas is the only renderer; Go cuts, remuxes,
   encodes and muxes. See [ADR 0003](adr/0003-the-browser-renders-the-server-finishes.md).
-- **One coordinator.** A single process owns the store, the upload path, the control hub and the
-  tray. The PWA is a client of that process, not a second source of truth.
+- **One coordinator.** A single process handles the store, the upload path, the control hub and the
+  tray. The process is the only source of truth; the PWA is a client.
 - **No silent losses.** A failed upload keeps the browser's blobs; an interrupted take is finalized
   as `partial` or reported as `failed`, never hidden.
 
-## Runtime shape
+## Runtime overview
 
 ```mermaid
 flowchart LR
@@ -73,7 +73,8 @@ The server path does the following, in order:
 11. Write `control.json` with the resolved URL or socket and token so the CLI can find this instance.
 12. Start the HTTP server, open the browser if requested, and run the tray if enabled. Socket mode
     forces headless: no browser and no tray. The SPA opens one `/api/v1/control/events` stream for
-    the whole session; the Recorder subscribes to its commands instead of opening a second one.
+    the whole session; the Recorder subscribes to that stream for commands and does not open a
+    second one.
 13. Shut down the HTTP server and remove `control.json` on a signal, tray quit, or server error.
 
 Recovery happens before the listener opens, so the library never presents an interrupted take as a
@@ -116,7 +117,7 @@ Routing is hash-based in `web/src/lib/router.svelte.ts`:
 Supporting frontend modules:
 
 - `web/src/lib/api.ts` is the typed client for the local API.
-- `web/src/lib/recorder.ts` owns one display capture and its ordered upload queue.
+- `web/src/lib/recorder.ts` manages one display capture and its ordered upload queue.
 - `web/src/lib/types.ts` defines takes, annotations, frame settings, time effects, and compositions.
 - `web/src/lib/project.ts` normalizes stored JSON, computes active zoom, crop geometry, and output
   dimensions.
@@ -180,7 +181,7 @@ voice cache. A take is one row plus a directory named by its ULID.
 
 `--data-dir` moves the whole tree; the platform default is resolved in `internal/app`.
 
-The raw media is immutable by design:
+The raw media is immutable:
 
 - Editing writes `project_json` only.
 - Export writes a new temporary file and streams it to the browser.
@@ -221,20 +222,20 @@ The default and supported deployment is loopback only.
 - The PWA service worker caches the app shell only. The library, recording, and export still need
   the local server.
 
-Binding `--addr` to a non-loopback interface is not an authentication feature. The UI itself has no
-login. Treat a wider bind as an explicit trust decision for a private machine or network.
+Binding `--addr` to a non-loopback interface adds no authentication. The UI has no login. Treat a
+wider bind as an explicit trust decision for a private machine or network.
 
 ## Failure handling
 
 - A closed tab or stopped server leaves `recording` takes behind. Startup recovery finalizes them as
   `partial` when chunks exist, or marks them `failed` when no media arrived.
-- A failed chunk upload keeps the browser's in-memory blobs and offers a local download instead of
-  silently losing the recording.
+- A failed chunk upload keeps the browser's in-memory blobs and offers a local download so the
+  recording is not lost silently.
 - Export fails with a user-facing message if the video stalls, the encoder produces no frames, or
   ffmpeg cannot finish the file.
 - The tray can disappear when the desktop shell restarts. The process keeps serving and falls back
-  to signal handling instead of exiting.
-- The editor uses the take's recorded duration rather than trusting a browser WebM `Infinity`
+  to signal handling.
+- The editor uses the take's recorded duration and does not trust a browser WebM `Infinity`
   duration. The server also patches the WebM duration header when it completes a take.
 
 ## Quality gates
@@ -264,10 +265,10 @@ with the `release` skill; the version is stamped into `internal/version` at buil
 - [Export](export.md)
 - [API and data](api-and-data.md)
 - [Troubleshooting](troubleshooting.md)
-- [ADR 0001](adr/0001-the-raw-take-is-immutable.md) — the immutable raw take
-- [ADR 0002](adr/0002-chunks-are-the-source-of-truth.md) — chunks until completion
-- [ADR 0003](adr/0003-the-browser-renders-the-server-finishes.md) — one renderer
-- [ADR 0004](adr/0004-duration-is-metadata-and-the-webm-header-is-patched.md) — duration metadata
-- [ADR 0005](adr/0005-loopback-by-default-and-a-token-for-the-control-channel.md) — loopback and the token
-- [ADR 0006](adr/0006-one-sqlite-connection.md) — one connection
-- [Plan: step 1](plans/2026-11-27-step-1.md) — the first milestone
+- [ADR 0001](adr/0001-the-raw-take-is-immutable.md): the immutable raw take
+- [ADR 0002](adr/0002-chunks-are-the-source-of-truth.md): chunks until completion
+- [ADR 0003](adr/0003-the-browser-renders-the-server-finishes.md): one renderer
+- [ADR 0004](adr/0004-duration-is-metadata-and-the-webm-header-is-patched.md): duration metadata
+- [ADR 0005](adr/0005-loopback-by-default-and-a-token-for-the-control-channel.md): loopback and the token
+- [ADR 0006](adr/0006-one-sqlite-connection.md): one connection
+- [Plan: step 1](plans/2026-11-27-step-1.md): the first milestone

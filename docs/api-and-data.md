@@ -259,8 +259,8 @@ restarts.
   `Host` (the normal same-origin case, including a Portier proxy) or when it is a loopback dev
   origin (`127.0.0.1`, `localhost`, `::1`). Cross-site writes are rejected.
 - Media is served with range support through `http.ServeContent`.
-- The PWA has no login. Binding to a wider interface is an explicit trust decision, not a security
-  feature.
+- The PWA has no login. Binding to a wider interface adds no authentication; treat it as an explicit
+  trust decision.
 
 ## Backup and deletion
 

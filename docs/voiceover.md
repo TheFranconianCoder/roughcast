@@ -48,7 +48,7 @@ The AssemblyAI language is one of `english`, `german`, `spanish`, `french`, `por
 `GET /api/v1/system`, or logged.
 
 When no engine or key is usable, the server records the reason in `ttsError` and exposes it through
-`GET /api/v1/system`. The Settings page shows the same diagnostic instead of a generic failure.
+`GET /api/v1/system`. The Settings page shows the same diagnostic rather than a generic failure.
 
 ## Marking a line
 
@@ -112,7 +112,7 @@ AssemblyAI behavior:
   `stream: false`, and `sample_rate: 24000`.
 - The `Authorization` header carries the key. The WAV is downloaded buffered and validated before it
   enters the cache.
-- WAV is deliberate: the cache stays lossless, the editor plays the file directly and the export
+- WAV is used so the cache stays lossless, the editor plays the file directly and the export
   muxes PCM with ffmpeg. MP3 would shrink the cache but add lossy encoding and encoder delay, so
   Roughcast does not request it.
 - There is no `speed` field. Upstream errors carry the AssemblyAI `code`, `message`, `request_id`,

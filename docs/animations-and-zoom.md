@@ -22,19 +22,19 @@ The default entry and exit timings are:
 | Entry | 650 ms (`DEFAULT_ENTER_MS`) | Smoothstep |
 | Exit | 380 ms (`DEFAULT_EXIT_MS`) | Smoothstep |
 
-The defaults are deliberately unhurried. Every annotation also stores an optional `enterMs` and
-`exitMs`, normalized to 80–4000 ms and edited in the inspector as **Enter time** and **Exit time**.
-A missing value uses the default, so older projects load unchanged and still become calmer. Text
-annotations with word stagger add an optional `staggerMs` spread (0 = automatic); see below.
+The defaults are 650 ms for entry and 380 ms for exit. Every annotation also stores an optional
+`enterMs` and `exitMs`, normalized to 80–4000 ms and edited in the inspector as **Enter time** and
+**Exit time**. A missing value uses the default, so older projects load unchanged. Text annotations
+with word stagger add an optional `staggerMs` spread (0 = automatic); see below.
 
 The opacity is `min(enter, exit)`, so an annotation fades in at the start and out at the end. Some
-effects use the entry duration for their own motion (word stagger, highlighter, redaction, click
+effects use the entry duration for their motion (word stagger, highlighter, redaction, click
 ring), but the exit fade remains the common path unless noted.
 
 Because effects use the output timeline, they continue over freezes and placeholders and are
 unaffected by speed changes. The source video is synchronized separately.
 
-Animation flanks are absolute. Adding, changing, or deleting a freeze, placeholder, or speed range
+Animation durations are absolute. Adding, changing, or deleting a freeze, placeholder, or speed range
 remaps an element's `startMs` and `endMs` through the time map, but `enterMs`, `exitMs`, `staggerMs`,
 and a zoom segment's `rampMs` are never scaled. A range that straddles a 2x speed range therefore
 gets shorter by the overlapping part while its 650 ms entry and 380 ms exit stay 650 ms and 380 ms.
@@ -103,17 +103,16 @@ Lines, arrows, boxes, and circles use a deterministic hand-drawn renderer in
 - **`fade`:** alpha only.
 - **`pop`:** scales from `0.9` to `1.0` around the shape center.
 
-Filled shapes reveal their fill gradually during the draw animation. The fill is intentionally soft
+Filled shapes reveal their fill gradually during the draw animation. The fill is soft
 (about 12% opacity for rectangles and 10% for ellipses).
 
 ### Hand-drawn stability
 
 Every shape has two slightly offset strokes. The jitter is generated from a seeded random function
-using the annotation ID, so the wobble is identical on every frame and in the export. It is not
-random noise that changes 30 times per second.
+using the annotation ID, so the wobble is identical on every frame and in the export. It does not
+jitter anew 30 times per second.
 
-The arrowhead is drawn as one clean pass instead of a jittered double stroke, because a short
-doubled stroke turns into an unreadable scribble.
+The arrowhead uses one clean pass because a short doubled stroke turns into an unreadable scribble.
 
 ### Exit
 
@@ -130,7 +129,7 @@ radius   = targetRadius × (0.25 + 0.75 × eased)
 ```
 
 The stroke fades to about 8% of its original opacity by the end of the expansion. A small center dot
-remains, which makes the ring read as a cursor click rather than a permanent circle.
+remains, so the ring looks like a cursor click.
 
 ## Highlighter
 
@@ -146,7 +145,7 @@ The highlighter is drawn behind text and shapes so labels stay readable.
 
 ## Redactions
 
-A redaction is not an entry animation in the decorative sense, but it fades in and out:
+A redaction fades in and out:
 
 - Fade-in: the annotation's `enterMs`.
 - Fade-out: the annotation's `exitMs`.
@@ -171,20 +170,20 @@ A zoom segment has:
 
 `activeZoom()` folds every segment that contains the playhead in start order (stable by array index
 on a tie). Overlapping zoom segments cross-fade: each folds the running state toward its target by
-its own eased ramp weight, so a newer segment starts from the zoom already on screen and hands back
-to the older segment as it exits. A single segment still ramps from the identity state.
+its own eased ramp weight, so a newer segment starts from the zoom already on screen and returns to
+the older segment as it exits. A single segment still ramps from the identity state.
 
 ### Ramps
 
-Zoom does not snap on and off. It ramps in and out over:
+Zoom ramps in and out over:
 
 ```text
 ramp = min(rampMs, segmentLength / 2)
 ```
 
 Outside the ramps, the target is fully applied. Inside a ramp, progress runs from 0 to 1. The
-inspector exposes the ramp as **Ramp** in seconds; a longer ramp makes the camera move calmer and a
-short ramp makes it more immediate.
+inspector exposes the ramp as **Ramp** in seconds; a longer ramp moves slower and a shorter ramp
+moves faster.
 
 ### Easing
 
@@ -204,8 +203,8 @@ x     = 0.5 + (targetX - 0.5) × eased
 y     = 0.5 + (targetY - 0.5) × eased
 ```
 
-The identity focus is the center (`0.5, 0.5`), so a zoom always starts from a centered camera and
-moves toward the selected point.
+The identity focus is the center (`0.5, 0.5`), so a zoom always starts centered and moves toward the
+selected point.
 
 ### What the transform does
 
@@ -231,8 +230,9 @@ The same clamp is applied vertically. As a result, a zoom near an edge cannot ex
 outside the window.
 
 The transform is applied before drawing the window, chrome, shadow, video, and annotations. This
-means a zoom pushes in on the whole framed object, not just the video pixels. The outer background
-is drawn first and stays fixed, so its visible border can only shrink as the window grows.
+means a zoom scales and pans the whole framed object, including the video pixels, chrome, shadow,
+and annotations. The outer background is drawn first and stays fixed, so its visible border can
+only shrink as the window grows.
 
 ### Focus picking
 
@@ -249,14 +249,14 @@ A composition applies zoom around the composition content box:
 - The active clip, its background, chrome, and the composition-level annotations all receive the
   same transform.
 
-This keeps text and shapes attached to the content while the camera pushes in.
+This keeps text and shapes attached to the content during zoom.
 
 ### Render order with the 3D window view
 
-The 3D view is an extra step in the same render path, not a second renderer. The order is:
+The 3D view adds a step to the same render path and uses the same renderer. The order is:
 
 1. The frame background is painted flat on the output canvas.
-2. The window layer — shadow, window clip, video body, annotations, chrome and border — is drawn
+2. The window layer (shadow, window clip, video body, annotations, chrome and border) is drawn
    into a transparent offscreen canvas with the normal zoom transform.
 3. The offscreen layer is sized to the intersection of the inverse-projected output and the
    zoomed window/shadow bounds, not to the output rectangle. The homography maps an output-sized
@@ -285,7 +285,7 @@ inverse homography once per output pixel: fragments whose homogeneous component 
 whose preimage leaves the layer are discarded. One sample per output pixel is what removes the
 vertical stripes a per-strip affine approximation produces, especially on the semi-transparent
 shadow and border. The scene itself stays Canvas 2D; the warp only projects the already-rendered
-layer. `view3d-webgl.ts` owns the lazy context, program and texture, and `compositePreparedLayer` in
+layer. `view3d-webgl.ts` holds the lazy context, program and texture, and `compositePreparedLayer` in
 `frame.ts` composites the layer: flat 1:1 blit first, then the GPU warp, then the strip fallback.
 
 The Canvas 2D strip warp remains the degradation path when WebGL is unavailable, the context is
@@ -294,8 +294,8 @@ sampled source rectangle and the 0.5 px source halo makes adjacent clip quads ov
 the antialiased seam but can leave a faint line on the semi-transparent shadow and border. The
 projection helper and its strip compositor are unit-tested in `view3d.test.ts`, including a coverage
 invariant that unprojects sampled output points and asserts every point inside the prepared layer is
-covered by a strip's clip quad and source range. That invariant keeps the fallback honest; it is not
-a proof that the primary warp is seamless.
+covered by a strip's clip quad and source range. That invariant tests the fallback coverage; it
+does not prove that the primary warp is seamless.
 
 ## Preview and export consistency
 
@@ -309,7 +309,7 @@ The only differences are:
 - The export captures the canvas stream into a new WebM.
 - The export cannot render while the tab is throttled or hidden.
 
-There is no second animation implementation for export.
+Export uses the same animation implementation.
 
 ## Related documents
 

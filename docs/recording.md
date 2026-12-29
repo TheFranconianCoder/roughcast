@@ -33,13 +33,13 @@ The recorder exposes these options:
 | Bitrate | Standard, High, Maximum | Applies to the Compatible engine. Master uses its own near-lossless target. |
 | Engine | Auto (Master), Master (WebCodecs), Compatible (MediaRecorder) | Auto falls back to Compatible when WebCodecs encoding is unavailable. |
 
-The actual video dimensions come from the captured `<video>` element (`videoWidth` and
-`videoHeight`), not from the track settings. Track settings can report the requested constraint size
-instead of the selected window's real aspect. This is why a square window remains square even when
+The video dimensions come from the captured `<video>` element (`videoWidth` and `videoHeight`); the
+track settings are not used. Track settings can report the requested constraint size while the
+selected window has a different actual aspect. This is why a square window remains square even when
 the track metadata claims 16:9.
 
 The capture track uses `contentHint = "text"`, which asks the encoder to preserve text and line
-detail. It is a hint, not a guarantee.
+detail. The encoder can ignore this hint.
 
 ## Capture engines
 
@@ -62,8 +62,8 @@ Bitrate is computed from the requested output size and frame rate:
 | High | 0.4 | 24.9 Mbps |
 | Maximum | 0.8 | 49.8 Mbps |
 
-The result is clamped to 8–120 Mbps. These are capture targets, not a promise that the encoder uses
-the full rate for static content.
+The result is clamped to 8–120 Mbps. These are capture targets; the encoder may use less than the
+full rate for static content.
 
 ### Master: WebCodecs
 
